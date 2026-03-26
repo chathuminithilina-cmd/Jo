@@ -50,6 +50,17 @@ Every package extends `tsconfig.base.json` which sets `composite: true`. The roo
 
 ## Packages
 
+### `artifacts/telegram-bot` (`@workspace/telegram-bot`)
+
+Telegram bot for uploading and downloading files via Mega.nz.
+
+- Entry: `src/index.ts` — sets up Telegraf bot, handles all message types
+- Mega integration: `src/mega.ts` — wraps megajs for upload/download
+- Handles: documents, photos, videos, audio, voice, video notes → upload to Mega
+- Handles: Mega.nz links in text messages → download and send back
+- Run: `pnpm --filter @workspace/telegram-bot run dev`
+- Required env: `TELEGRAM_BOT_TOKEN`, `MEGA_EMAIL`, `MEGA_PASSWORD`
+
 ### `artifacts/api-server` (`@workspace/api-server`)
 
 Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
