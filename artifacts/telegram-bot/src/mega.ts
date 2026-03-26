@@ -1,5 +1,6 @@
 import { Storage, File } from "megajs";
 import { Readable } from "stream";
+import axios from "axios";
 
 let storageInstance: Storage | null = null;
 
@@ -44,6 +45,57 @@ export async function uploadToMega(
   });
 }
 
+export async function uploadUrlToMega(
+  url: string,
+  filename: string,
+  onProgress?: (downloaded: number, total: number) => void
+): Promise<string> {
+  const storage = await getMegaStorage();
+
+  const headRes = await axios.head(url, { timeout: 30000 }).catch(() => null);
+  const contentLength = headRes?.headers["content-length"]
+    ? parseInt(headRes.headers["content-length"], 10)
+    : undefined;
+
+  const response = await axios.get(url, {
+    responseType: "stream",
+    timeout: 0,
+    maxContentLength: Infinity,
+    maxBodyLength: Infinity,
+  });
+
+  const total = contentLength ?? parseInt(response.headers["content-length"] ?? "0", 10);
+
+  return new Promise((resolve, reject) => {
+    const upload = storage.upload({
+      name: filename,
+      size: total || undefined,
+    });
+
+    upload.on("error", reject);
+
+    upload.complete.then(async (file) => {
+      try {
+        const link = await file.link();
+        resolve(link);
+      } catch (err) {
+        reject(err);
+      }
+    });
+
+    let downloaded = 0;
+    response.data.on("data", (chunk: Buffer) => {
+      downloaded += chunk.length;
+      if (onProgress && total) {
+        onProgress(downloaded, total);
+      }
+    });
+
+    response.data.on("error", reject);
+    response.data.pipe(upload);
+  });
+}
+
 export async function downloadFromMega(megaUrl: string): Promise<{ buffer: Buffer; filename: string }> {
   const file = File.fromURL(megaUrl);
   await file.loadAttributes();
@@ -56,4 +108,8 @@ export async function downloadFromMega(megaUrl: string): Promise<{ buffer: Buffe
 
 export function isMegaUrl(text: string): boolean {
   return /https?:\/\/(www\.)?mega\.nz\/(#|file\/|folder\/)/.test(text);
+}
+
+export function isDirectUrl(text: string): boolean {
+  return /^https?:\/\/.+/i.test(text.trim()) && !isMegaUrl(text);
 }
