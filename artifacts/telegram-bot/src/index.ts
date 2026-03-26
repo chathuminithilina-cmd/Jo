@@ -40,7 +40,7 @@ Send a Mega.nz link in this format:
 • https://mega.nz/folder/XXXXXXXX#YYYYYYYY
 
 ⚠️ *Limits*
-• Telegram bots can handle files up to 50MB
+• Files up to 2 GB are supported
 • Large downloads may take a moment`;
 
 async function downloadTelegramFile(
@@ -184,12 +184,12 @@ bot.on("text", async (ctx) => {
 
       const fileSizeMB = buffer.length / (1024 * 1024);
 
-      if (fileSizeMB > 50) {
+      if (fileSizeMB > 2048) {
         await ctx.telegram.editMessageText(
           ctx.chat!.id,
           statusMsg.message_id,
           undefined,
-          `❌ File is too large (${fileSizeMB.toFixed(1)} MB). Telegram bots can only send files up to 50 MB.`
+          `❌ File is too large (${fileSizeMB.toFixed(1)} MB). Maximum supported size is 2 GB.`
         );
         continue;
       }
